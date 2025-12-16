@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>App Mở Cửa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .door {
+      transition: 0.4s ease;
+      cursor: pointer;
+      position: relative;
+      transform-style: preserve-3d;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .door:hover {
+      transform: scale(1.03);
+    }
+    .door.open {
+      background: #bbf7d0 !important;
+      border-color: #4ade80 !important; 
+      box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity:0; transform:translateY(10px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-blue-100 via-slate-100 to-blue-200">
+  <header class="w-full bg-blue-600 text-white text-center py-4 font-bold text-lg shadow-md">
+    ĐẠI HỌC SPKT - ĐÀ NẴNG
+  </header>
+  <div class="flex-grow flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/70 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-white/40 fade-in">
+      <h1 class="text-center text-2xl font-bold mb-2 drop-shadow">HỆ THỐNG KHOÁ CỬA</h1>
+      <div class="flex justify-center mb-6">
+        <div id="door"
+          class="door w-44 h-56 bg-slate-200 border border-slate-300 rounded-xl flex items-end justify-center p-4 shadow-md">
+          
+          <div class="absolute top-3 left-3 text-xs bg-white px-2 py-1 rounded-lg border shadow">
+            Trạng thái: <strong id="stateText">Đóng</strong>
+          </div>
+
+          <div id="led" class="w-5 h-5 bg-red-500 rounded-full shadow-inner"></div>
+        </div>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl mb-4 text-center">
+        <p class="text-sm text-slate-600">
+          Lần nhập sai: <strong id="tries">0</strong> / 3
+        </p>
+      </div>
+
+      
+      <div class="bg-white/80 backdrop-blur rounded-xl p-3 shadow border text-center mt-4">
+        <p class="text-xs text-slate-500">⏱ Hoạt động gần nhất</p>
+        <p id="lastUpdate" class="font-semibold text-blue-700">Đang tải...</p>
+      </div>
+      <div class="mt-4 flex justify-center">
+        <button id="changePwBtn"
+          class="bg-yellow-500 text-white py-2 px-4 rounded-xl font-semibold hover:bg-yellow-600 shadow transition-colors duration-150 text-sm">
+          Đổi mật khẩu
+        </button>
+      </div>
+    </div>
+  </div>
+  <footer class="w-full text-center py-3 text-xs text-slate-600">
+    © 2025 • SPKT Đà Nẵng – DỰ ÁN VẬT LÝ
+  </footer>
+  
+  <div id="pwModal"
+      class="fixed inset-0 bg-black/40 hidden flex items-center justify-center p-4 fade-in z-50">
+    <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-2xl border border-slate-200 animate-fadeIn">
+      <h3 class="text-center text-lg font-semibold mb-3">Nhập mật khẩu để mở</h3>
+      <input id="pwInput" type="password"
+        class="w-full p-3 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-blue-500 outline-none"
+        placeholder="Nhập mật khẩu..." inputmode="numeric">
+      <div class="flex gap-3 mt-4">
+        <button id="submitPw"
+          class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 shadow transition-colors duration-150">
+          Xác nhận
+        </button>
+        <button id="cancelPw"
+          class="flex-1 bg-slate-200 text-slate-700 py-3 rounded-xl font-semibold hover:bg-slate-300 shadow transition-colors duration-150">
+          Hủy
+        </button>
+      </div>
+      <p id="pwError" class="text-red-500 text-sm text-center mt-3 hidden">
+        ❌ Sai mật khẩu! Vui lòng thử lại.
+      </p>
+    </div>
+  </div>
+
+  <div id="changePwModal"
+      class="fixed inset-0 bg-black/40 hidden flex items-center justify-center p-4 fade-in z-50">
+    <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-2xl border border-slate-200 animate-fadeIn">
+      <h3 class="text-center text-lg font-semibold mb-4">Đổi Mật Khẩu</h3>
+      
+      <input id="oldPwInput" type="password"
+        class="w-full p-3 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-blue-500 outline-none mb-3"
+        placeholder="Mật khẩu cũ..." inputmode="numeric">
+        
+      <input id="newPwInput" type="password"
+        class="w-full p-3 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-blue-500 outline-none mb-3"
+        placeholder="Mật khẩu mới (Tối thiểu 4 chữ số)..." inputmode="numeric">
+
+      <input id="confirmNewPwInput" type="password"
+        class="w-full p-3 border border-slate-300 rounded-xl text-base focus:ring-2 focus:ring-blue-500 outline-none"
+        placeholder="Nhập lại mật khẩu mới..." inputmode="numeric">
+        
+      <div class="flex gap-3 mt-4">
+        <button id="submitNewPw"
+          class="flex-1 bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 shadow transition-colors duration-150">
+          Lưu Mật khẩu
+        </button>
+        <button id="cancelChangePw"
+          class="flex-1 bg-slate-200 text-slate-700 py-3 rounded-xl font-semibold hover:bg-slate-300 shadow transition-colors duration-150">
+          Hủy
+        </button>
+      </div>
+      <p id="changePwError" class="text-red-500 text-sm text-center mt-3 hidden">
+        ❌ Lỗi!
+      </p>
+    </div>
+  </div>
+<script>
+  const MAX_TRIES = 3;
+  const LOCKOUT_MS = 30000;
+  const COOLDOWN_MS = 20000;
+  const TEMP_DISABLE_FETCH_MS = 10000;
+  const MAX_RESULTS = 5; // --- THÊM: Số lượng bản ghi tối đa để tìm mật khẩu ---
+  const channelID = "3194855";
+  const readAPI = "T205VJATTJFSBT4I";
+  const writeAPI = "S78K8DP4UFABY1UH"; 
+  let currentPassword = ""; 
+  let tries = 0;
+  let lockedUntil = 0;
+  let lastActionTime = 0;
+  let doorOpen = false;
+  let fetchIntervalId;
+  let isFetchingDisabled = false;
+  const door = document.getElementById("door");
+  const stateText = document.getElementById("stateText");
+  const triesEl = document.getElementById("tries");
+  const pwModal = document.getElementById("pwModal");
+  const pwInput = document.getElementById("pwInput");
+  const pwError = document.getElementById("pwError");
+  const led = document.getElementById("led");
+  const lastUpdateEl = document.getElementById("lastUpdate");
+  const changePwBtn = document.getElementById("changePwBtn");
+  const changePwModal = document.getElementById("changePwModal");
+  const oldPwInput = document.getElementById("oldPwInput");
+  const newPwInput = document.getElementById("newPwInput");
+  const confirmNewPwInput = document.getElementById("confirmNewPwInput");
+  const changePwError = document.getElementById("changePwError");
+  
+  function checkCooldown() {
+    const now = Date.now();
+    if (now < lastActionTime + COOLDOWN_MS) {
+      const remaining = Math.ceil((lastActionTime + COOLDOWN_MS - now) / 1000);
+      alert(`Vui lòng chờ. Thao tác mới được thực hiện sau ${remaining} giây.`);
+      return false;
+    }
+    return true;
+  }
+  function updateUI(){
+    if (doorOpen){
+      door.classList.add("open");
+      stateText.textContent = "Mở";
+      led.classList.remove("bg-red-500");
+      led.classList.add("bg-green-500");
+    } else {
+      door.classList.remove("open");
+      stateText.textContent = "Đóng";
+      led.classList.remove("bg-green-500");
+      led.classList.add("bg-red-500");
+    }
+    triesEl.textContent = tries;
+  }
+  function closeModal(modalElement){
+    modalElement.classList.add("hidden");
+  }
+  function openRequested(){
+    if (!checkCooldown()) {
+        return; 
+    }
+    const now = Date.now();
+    if (now < lockedUntil){
+      alert("Bạn bị khoá tạm thời. Chờ " + Math.ceil((lockedUntil-now)/1000) + " giây.");
+      return;
+    }
+    if (!currentPassword) {
+        alert("Hệ thống đang tải mật khẩu. Vui lòng thử lại sau.");
+        return;
+    }
+    pwInput.value = "";
+    pwError.classList.add("hidden");
+    pwModal.classList.remove("hidden");
+    pwInput.focus();
+  }
+  function openChangePwModal(){
+    if (!currentPassword) {
+        alert("Hệ thống đang tải mật khẩu. Vui lòng thử lại sau.");
+        return;
+    }
+    changePwError.classList.add("hidden");
+    oldPwInput.value = "";
+    newPwInput.value = "";
+    confirmNewPwInput.value = "";
+    changePwModal.classList.remove("hidden");
+    oldPwInput.focus();
+  }
+  function submitPassword(){
+    if (pwInput.value === currentPassword){ 
+      doorOpen = true;
+      tries = 0;
+      lockedUntil = 0;
+      lastActionTime = Date.now();
+      closeModal(pwModal);
+      updateUI();
+      sendToThingSpeak("CUAMO"); 
+    } else {
+      tries++;
+      pwError.classList.remove("hidden");
+      triesEl.textContent = tries;
+      if (tries >= MAX_TRIES){
+        lockedUntil = Date.now() + LOCKOUT_MS;
+        closeModal(pwModal);
+        alert("Nhập sai quá 3 lần. Khoá 30 giây.");
+      }
+    }
+  }
+  async function submitNewPassword(){
+    const oldPw = oldPwInput.value;
+    const newPw = newPwInput.value;
+    const confirmPw = confirmNewPwInput.value;
+    changePwError.classList.add("hidden");
+    if (oldPw !== currentPassword) {
+        changePwError.textContent = "❌ Mật khẩu cũ không đúng.";
+        changePwError.classList.remove("hidden");
+        return;
+    }
+    if (newPw.length < 4 || isNaN(parseInt(newPw))) {
+        changePwError.textContent = "❌ Mật khẩu mới phải là số và có ít nhất 4 ký tự.";
+        changePwError.classList.remove("hidden");
+        return;
+    }
+    if (newPw !== confirmPw) {
+        changePwError.textContent = "❌ Mật khẩu mới nhập lại không khớp.";
+        changePwError.classList.remove("hidden");
+        return;
+    }
+    const success = await sendNewPasswordToThingSpeak(newPw);
+    if (success) {
+        closeModal(changePwModal);
+        currentPassword = newPw;
+        console.log("Mật khẩu mới được thiết lập cục bộ:", currentPassword);
+        alert("✅ Đổi mật khẩu thành công!");
+    } else {
+        changePwError.textContent = "❌ Gửi mật khẩu mới lên server thất bại.";
+        changePwError.classList.remove("hidden");
+    }
+  }
+  document.getElementById("submitPw").addEventListener("click", submitPassword);
+  document.getElementById("cancelPw").addEventListener("click", () => closeModal(pwModal));
+  changePwBtn.addEventListener("click", openChangePwModal);
+  document.getElementById("submitNewPw").addEventListener("click", submitNewPassword);
+  document.getElementById("cancelChangePw").addEventListener("click", () => closeModal(changePwModal));
+  pwInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") submitPassword();
+  });
+  door.addEventListener("click", () => {
+    if (!checkCooldown()) {
+        return; 
+    }
+    if (doorOpen){
+      doorOpen = false;
+      lastActionTime = Date.now();
+      updateUI();
+      sendToThingSpeak("CUADONG"); 
+    } else {
+      openRequested();
+    }
+  });
+  function timeAgo(ts, type) {
+    const now = new Date();
+    const past = new Date(ts);
+    const diff = Math.floor((now - past) / 1000);
+    let ago = "";
+    if (diff < 60) ago = diff + " giây trước";
+    else if (diff < 3600) ago = Math.floor(diff / 60) + " phút trước";
+    else if (diff < 86400) ago = Math.floor(diff / 3600) + " giờ trước";
+    else ago = Math.floor(diff / 86400) + " ngày trước";
+    if (type === "open")  return "Đã mở cửa " + ago;
+    if (type === "close") return "Đã đóng cửa " + ago;
+    return ago;
+  }
+  
+  // --- HÀM FETCH ĐÃ ĐƯỢC THAY ĐỔI ĐỂ TẢI 5 BẢN GHI VÀ TÌM MẬT KHẨU GẦN NHẤT ---
+  async function fetchThingSpeak() {
+    if (isFetchingDisabled) {
+        console.log("FETCH SKIPPED: Tạm ngắt fetch để tránh ghi đè.");
+        return;
+    }
+    try {
+      // 1. Tải MAX_RESULTS (5) bản ghi gần nhất
+      const fetchUrl = `https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${readAPI}&results=${MAX_RESULTS}`;
+      console.log("FETCHING DATA from:", fetchUrl);
+      
+      const res = await fetch(fetchUrl);
+      
+      if (!res.ok) {
+         console.error(`Lỗi HTTP ${res.status}: Không thể tải dữ liệu từ ThingSpeak.`);
+         lastUpdateEl.textContent = `Lỗi HTTP ${res.status}!`;
+         return;
+      }
+      
+      const data = await res.json();
+      const feeds = data.feeds;
+      
+      if (!feeds || feeds.length === 0) {
+         lastUpdateEl.textContent = "Chưa có dữ liệu.";
+         console.log("DATA RESULT: Không có bản ghi nào.");
+         return;
+      }
+
+      // Bản ghi mới nhất luôn là bản ghi cuối cùng trong mảng feeds (khi dùng results=N)
+      const latestFeed = feeds[feeds.length - 1];
+      console.log(`DATA RECEIVED (${feeds.length} entries). Latest feed:`, latestFeed);
+
+      // 2. Tìm mật khẩu (Field 2) hợp lệ gần nhất trong các bản ghi
+      let foundPassword = null;
+      // Duyệt ngược từ bản ghi mới nhất đến bản ghi cũ nhất
+      for (let i = feeds.length - 1; i >= 0; i--) {
+          const feed = feeds[i];
+          const fetchedPw = feed.field2 ? String(feed.field2).trim() : null;
+          
+          if (fetchedPw && fetchedPw.length > 0) {
+              foundPassword = fetchedPw;
+              console.log(`FIELD 2 (Mật khẩu): Tìm thấy giá trị hợp lệ ${foundPassword} tại entry ID ${feed.entry_id}`);
+              break; // Tìm thấy mật khẩu gần nhất, dừng tìm kiếm
+          }
+      }
+
+      // 3. Cập nhật mật khẩu cục bộ
+      if (foundPassword) {
+          currentPassword = foundPassword;
+      } else {
+          console.log(`FIELD 2 (Mật khẩu): Không tìm thấy giá trị hợp lệ nào trong ${MAX_RESULTS} bản ghi gần nhất.`);
+          if (!currentPassword) {
+             lastUpdateEl.textContent = "Không có mật khẩu. Vui lòng thiết lập bằng API.";
+          }
+      }
+      
+      // 4. Xử lý Trạng thái Cửa (Field 1) từ BẢN GHI MỚI NHẤT
+      const created = latestFeed.created_at;
+      const status = String(latestFeed.field1 ?? "").toUpperCase().trim(); 
+      let newDoorOpenState = doorOpen; 
+      console.log(`FIELD 1 (Trạng thái Raw, Latest): ${status}`);
+
+      if (status === "CUAMO" || status === "1") {
+        lastUpdateEl.textContent = timeAgo(created, "open");
+        newDoorOpenState = true;
+      } else if (status === "CUADONG" || status === "0") {
+        lastUpdateEl.textContent = timeAgo(created, "close");
+        newDoorOpenState = false;
+      } else if (status) {
+         lastUpdateEl.textContent = `Dữ liệu trạng thái không rõ: ${status}`;
+      }
+      
+      if (doorOpen !== newDoorOpenState) {
+          doorOpen = newDoorOpenState;
+          updateUI();
+          console.log(`DOOR STATE CHANGE: Cửa chuyển sang ${doorOpen ? 'MỞ' : 'ĐÓNG'}`);
+          lastActionTime = Date.now(); 
+      } else {
+          console.log(`DOOR STATE: Giữ nguyên (${doorOpen ? 'MỞ' : 'ĐÓNG'})`);
+      }
+      
+    } catch (e) {
+      console.error("Lỗi khi tải dữ liệu ThingSpeak:", e);
+      lastUpdateEl.textContent = "Không thể tải dữ liệu!";
+    }
+  }
+  // -------------------------------------------------------------------------
+  
+  // Phần còn lại của mã không thay đổi
+  async function sendToThingSpeak(value){
+    const v = encodeURIComponent(String(value));
+    console.log(`SENDING TO FIELD 1: ${value}`);
+    clearInterval(fetchIntervalId);
+    isFetchingDisabled = true;
+    setTimeout(() => {
+        isFetchingDisabled = false;
+        fetchIntervalId = setInterval(fetchThingSpeak, 5000);
+        fetchThingSpeak(); 
+    }, TEMP_DISABLE_FETCH_MS);
+    try {
+      const url = `https://api.thingspeak.com/update?api_key=${writeAPI}&field1=${v}`;
+      navigator.sendBeacon(url); 
+    } catch (e){
+      console.log("Lỗi gửi dữ liệu:", e);
+    }
+  }
+  async function sendNewPasswordToThingSpeak(newPassword){
+    const v = encodeURIComponent(String(newPassword));
+    console.log(`SENDING NEW PASSWORD TO FIELD 2: ${newPassword}`);
+    clearInterval(fetchIntervalId);
+    isFetchingDisabled = true;
+    setTimeout(() => {
+        isFetchingDisabled = false;
+        fetchIntervalId = setInterval(fetchThingSpeak, 5000);
+        fetchThingSpeak(); 
+    }, TEMP_DISABLE_FETCH_MS);
+    try {
+      const url = `https://api.thingspeak.com/update?api_key=${writeAPI}&field2=${v}`;
+      const res = await fetch(url);
+      const data = await res.text();
+      console.log(`THINGSPEAK RESPONSE (Field 2): ${data}`);
+      return parseInt(data) > 0;
+    } catch (e){
+      console.error("Lỗi gửi mật khẩu lên ThingSpeak:", e);
+      return false;
+    }
+  }
+  
+  fetchThingSpeak();
+  fetchIntervalId = setInterval(fetchThingSpeak, 5000);
+  updateUI(); 
+</script>
+</body>
+</html>
+</body>
+</html>
